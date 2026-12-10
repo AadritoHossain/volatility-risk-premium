@@ -1,41 +1,87 @@
 # Implied and realized variance: Evidence from SPX options and equity returns
 
-**Aadrito Hossain | Independent working paper | Research revision, December 2026**
+Aadrito Hossain — December 2026 | Working paper
 
 ## Abstract
 
-This study separates a single SPY option calibration from a historical S&P 500 variance-premium experiment. The first reproduces a 28-day, near-the-money European Black–Scholes call inversion from the original February 2026 notebook (11.09% annualized implied volatility under a zero-dividend, 5% rate assumption). The second uses 178 month-end observations from January 2004 through October 2018, combining the VIX with daily S&P 500 price-index returns. The mean ex-post annualized variance gap is 0.006305 (81.46% positive observations; HAC 95% confidence interval −0.004110 to 0.016720). A trailing-variance proxy is positively associated with subsequent 21-session returns in the full sample (HAC t = 4.77), but expanding-window out-of-sample R² is only 0.91%. The evidence supports a conditional association, not a dependable trading rule.
+This paper examines the difference between option-implied variance and subsequent realized variance, and whether that difference can be used to forecast equity returns. The historical analysis covers 178 month-ends between January 2004 and October 2018. Implied variance is estimated from the VIX, while realized variance is calculated from daily S&P 500 index returns over the following 21 trading sessions. Implied variance exceeded realized variance in 81.46% of the observations. The average difference was 0.006305, although its 95% confidence interval includes zero. A regression using the difference between implied and trailing realized variance produced an in-sample R² of 16.73%. In an expanding-window forecast exercise, the improvement over the historical mean was small, with an out-of-sample R² of 0.91%. The paper also includes a separate SPY option pricing example using Black–Scholes–Merton.
 
-## 1. Research question and literature
+## 1. Introduction
 
-Does option-implied variance exceed subsequently realized variance, and does a signal observable at month-end explain the next 21 trading sessions of S&P 500 returns? Bollerslev, Tauchen and Zhou (2009) motivate the distinction between implied and realized variation. This project is a simplified, daily-data replication-style experiment, not an exact reproduction of their quarterly excess-return analysis. Black and Scholes (1973) provides the option-pricing baseline.
+The price of an option depends in part on how much the underlying asset is expected to fluctuate before expiration. Implied volatility gives a way of expressing that component of the price. Realized volatility, by contrast, can be calculated from returns after the period has ended. The two measures need not agree, and their difference is of interest when studying the compensation investors require for bearing variance risk.
 
-## 2. SPY option calibration: a separate case study
+The main question in this paper is whether the information in implied variance helps explain future equity returns. Bollerslev, Tauchen and Zhou (2009) study the relationship between the variance risk premium and expected stock returns. The analysis here draws on their approach, but uses daily index returns and a shorter forecast horizon rather than attempting to reproduce their quarterly excess-return results. Black and Scholes (1973) provide the starting point for the option pricing example.
 
-For a European call with continuous dividend yield q, C = S exp(−qT) N(d1) − K exp(−rT) N(d2), where d1 = [ln(S/K)+(r−q+σ²/2)T]/(σ√T) and d2 = d1−σ√T. Brent inversion solves C(σ)−mid = 0. A valid interior midpoint lies strictly between max(S exp(−qT)−K exp(−rT),0) and S exp(−qT).
+## 2. Option pricing and implied volatility
 
-The archived notebook records S = 691.9600, K = 692, bid = 9.82, ask = 9.84, T = 28/365 and assumed r = 0.05, q = 0. The reported midpoint 9.83 gives IV = 0.11088146; independent numerical recalculation reproduces it. With hypothetical q = 1.2%, holding other inputs fixed, IV becomes 11.55%. This is sensitivity, not a measured dividend yield. Exact quote synchronization and underlying price adjustment cannot be established from the saved notebook. SPY options are American-style and distribute dividends, so European pricing is an approximation. The new implementation includes dividend yield, puts, explicit rejection reasons, and bid/ask validation; no fresh options chain was collected. One maturity's strike curve is a smile, not a complete surface.
+The Black–Scholes–Merton price of a European call with continuous dividend yield q is
 
-## 3. Historical data and design
+C = S exp(−qT) N(d1) − K exp(−rT) N(d2),
 
-Historical SPX price-index closes are from the archived vijinho/sp500 CSV (originally sourced from Yahoo Finance; snapshot ends 2018-12-21). VIX daily closes are from the datasets/finance-vix mirror of Cboe data. Both raw URLs are pinned by commit in the Python implementation. The fixed period begins in 2004, after the VIX methodology revision, and ends with the last month-end that has all 21 following trading sessions in the archive. The data cover 178 month-ends; 108 precede 2013 and 70 are in the 2013–2018 evaluation period. No VIX observations are missing on the underlying price calendar in the loaded 2003–2018 slice. Price returns exclude dividends and are not excess returns. No raw vendor data are redistributed here. The historical sample is intentionally archival, not evidence about current markets.
+where d1 = [ln(S/K) + (r − q + σ²/2)T]/(σ√T) and d2 = d1 − σ√T.
 
-Let l_j = ln(P_j/P_(j−1)). Define:
+Here S is the underlying price, K is the strike, T is time to maturity in years, r is the continuously compounded risk-free rate, σ is annualized volatility and N is the standard normal cumulative distribution function. To estimate implied volatility, Brent's method solves C(σ) − mid = 0, where mid is the average of the bid and ask. The midpoint must lie strictly between max(S exp(−qT) − K exp(−rT), 0) and S exp(−qT) for an interior European implied volatility solution.
 
-- Implied annualized variance I_t = (VIX_t/100)².
-- Trailing variance B_t = (252/21) Σ_(j=t−20)^t l_j², known at time t.
-- Forward realized variance F_t = (252/21) Σ_(j=t+1)^(t+21) l_j².
-- Ex-post gap G_t = I_t − F_t, an observable realization of a variance-premium proxy, not a tradable signal at t.
-- Predictive proxy X_t = I_t − B_t, using only information available at t.
-- Target Y_t = P_(t+21)/P_t − 1, a forward simple price return.
+A near-the-money SPY call recorded in the February 2026 notebook provides a numerical example.
 
-VIX reflects approximately 30 calendar days of SPX option-implied variance; 21 sessions approximate that horizon. The true ex-ante premium is risk-neutral expected variance minus physical expected variance; neither the trailing estimator nor a single realized outcome is that unobservable expectation. Daily squared returns approximate integrated variance and miss intraday movements. The annualization conventions and horizons are approximate.
+| Input | Value |
+|---|---:|
+| Underlying price | 691.9600 |
+| Strike | 692 |
+| Bid | 9.82 |
+| Ask | 9.84 |
+| Midpoint | 9.83 |
+| Time to maturity | 28/365 years |
+| Assumed risk-free rate | 5% |
+| Assumed dividend yield | 0% |
+| Calculated implied volatility | 11.0881% |
 
-## 4. Hypotheses and statistical methods
+The dividend assumption matters. Setting q to 1.2%, with the other inputs unchanged, raises the implied volatility to 11.55%. This is a sensitivity calculation rather than an estimate of the actual dividend yield. SPY options are American-style and the ETF pays dividends, so the European model is only a benchmark in this case. The saved quotes do not establish exact synchronization between the option and underlying prices or how the underlying price was adjusted.
 
-H1: mean G_t > 0 (report two-sided 95% confidence interval). H2: X_t is positively associated with Y_t in the linear regression Y_t = α + β X_t + ε_t. Estimate OLS with Newey–West HAC standard errors (Bartlett weights, three lags, no small-sample correction) to allow for serial dependence and overlapping horizons. H3: a forecast from X_t improves on the expanding historical-mean benchmark. Train using only observations whose 21-session labels have matured by the forecast date; start evaluation in January 2013. Compute R²_OOS = 1 − SSE_model/SSE_mean. Sensitivity: replace 21-session trailing variance with 42-session variance; split the full sample at 2013. These are exploratory tests, not preregistered; no multiple-testing correction or causal interpretation.
+The Python pricing module also supports puts and checks for invalid or wide bid-ask spreads and violations of European price bounds. The example uses existing notebook data. No new option chain was collected, and a single expiration does not constitute a full volatility surface.
 
-## 5. Results
+## 3. Data and variable construction
+
+For the historical analysis, daily S&P 500 price-index closes come from the vijinho/sp500 archive, which ends on December 21, 2018. Daily VIX closes come from the datasets/finance-vix mirror of Cboe data. The repository specifies the exact commits used for both sources. The sample starts in 2004, following the change in VIX methodology in 2003. October 2018 is the final usable month-end because a complete 21-session forward window is required.
+
+There are 178 month-end observations, of which 108 occur before 2013. The remaining 70 form the forecast evaluation period. No VIX observations were missing on the loaded S&P 500 trading calendar from 2003 to 2018. The index returns are price returns, so they exclude dividends and are not measured in excess of a risk-free rate.
+
+Let l_j = ln(P_j/P_(j−1)), where P_j is the index close on trading day j. The following quantities are calculated at each month-end t:
+
+- Implied annualized variance: I_t = (VIX_t/100)².
+- Trailing realized variance: B_t = (252/21) Σ_(j=t−20)^t l_j².
+- Forward realized variance: F_t = (252/21) Σ_(j=t+1)^(t+21) l_j².
+- Ex-post variance gap: G_t = I_t − F_t.
+- Forecast signal: X_t = I_t − B_t.
+- Forward simple return: Y_t = P_(t+21)/P_t − 1.
+
+The distinction between G_t and X_t is important. G_t can be calculated only after the next 21 trading sessions have passed. X_t is already available at the month-end close and can therefore be used in a forecast without using future returns as inputs.
+
+Neither quantity directly measures the theoretical variance risk premium, which is the difference between risk-neutral and physical conditional expectations of future variance. VIX squared approximates the former, while trailing realized variance is a simple proxy for the latter. The VIX horizon is approximately 30 calendar days, and 21 trading sessions are used here as an approximation. Squared daily returns also omit intraday price movements.
+
+## 4. Statistical methods
+
+Three hypotheses guide the analysis:
+
+- H1: The population mean of G_t is positive.
+- H2: The slope coefficient on X_t in a regression of subsequent returns is positive.
+- H3: Forecasts based on X_t produce lower mean squared errors than an expanding historical-mean forecast.
+
+For H1, the sample mean is reported with a two-sided 95% confidence interval. For H2, the model is
+
+Y_t = α + β X_t + ε_t.
+
+The regression is fitted by ordinary least squares. Newey–West heteroskedasticity and autocorrelation consistent (HAC) standard errors use Bartlett weights and three lags, without a small-sample correction. This allows for dependence between observations, including the possibility that adjacent forward return windows overlap.
+
+For H3, the model is re-estimated at each month-end from January 2013 onward. A training observation is included only once its forward return window has ended. The benchmark is the mean return calculated over the same training observations. Forecast accuracy is measured using root mean squared error and
+
+R²_OOS = 1 − SSE_model/SSE_mean.
+
+The regression is also estimated using 42 trading sessions of trailing variance, annualized by 252/42, and separately for 2004–2012 and 2013–2018. These tests are exploratory. They were not preregistered and no adjustment for multiple testing is made.
+
+## 5. Empirical results
+
+### 5.1 Implied variance and subsequent realized variance
 
 | Measure | Value |
 |---|---:|
@@ -47,7 +93,9 @@ H1: mean G_t > 0 (report two-sided 95% confidence interval). H2: X_t is positive
 | HAC standard error of mean gap | 0.005314 |
 | HAC 95% CI | [−0.004110, 0.016720] |
 
-The positive frequency does not establish statistical significance of the mean: the interval includes zero, consistent with occasional large negative gaps.
+Although implied variance was higher in most months, the average difference is relatively small compared with its standard error. Large negative gaps can offset many positive observations. The confidence interval includes zero, so the sample does not establish that the mean gap is positive at the conventional two-sided 5% significance level.
+
+### 5.2 Return regression
 
 | Regression | β | HAC SE | HAC t | R² |
 |---|---:|---:|---:|---:|
@@ -56,7 +104,9 @@ The positive frequency does not establish statistical significance of the mean: 
 | 2004–2012 | 0.5142 | 0.1107 | 4.64 | 20.96% |
 | 2013–2018 | 0.4333 | 0.3368 | 1.29 | 1.52% |
 
-A 0.01 increase in the annualized variance signal corresponds to roughly 0.51 percentage points higher fitted 21-session return in the full sample, not a guaranteed realized return. The later subsample is much weaker.
+The full-sample coefficient suggests that an increase of 0.01 in the annualized variance signal is associated with a fitted forward return approximately 0.51 percentage points higher. Changing the trailing variance window to 42 sessions reduces the explanatory power of the model. The difference between the two subperiods is also notable: R² falls from 20.96% in the earlier period to 1.52% in the later one. The latter slope estimate is less precise.
+
+### 5.3 Forecast evaluation
 
 | Expanding forecast, 2013–2018 | Result |
 |---|---:|
@@ -65,15 +115,21 @@ A 0.01 increase in the annualized variance signal corresponds to roughly 0.51 pe
 | Historical mean RMSE | 3.1160% |
 | Out-of-sample R² | 0.9113% |
 
-Out-of-sample improvement is marginal; no formal forecast-comparison test, transaction-cost study, or trading backtest is claimed. The held-out period is a chronological evaluation, not a genuinely prospective test.
+The model performs slightly better than the historical mean, but the reduction in forecast error is small. The in-sample regression results alone would give an overly optimistic impression of its predictive value. No formal test of the difference in forecast errors has been conducted, so the economic or statistical significance of the improvement remains uncertain.
 
-## 6. Reproducibility and limitations
+## 6. Limitations and reproduction
 
-The original notebook, report and PDF are preserved as archival learning artifacts, not the revised paper. The historical figures above were independently computed from the pinned CSV contents in a separate calculation; the companion Python script implements the same equations, windows and HAC estimator. Exact full-data Python execution still requires a network-enabled environment (or locally downloaded CSVs). Synthetic tests are provided; no live options chain or post-2018 result is claimed. Reproduction instructions and benchmark values appear in the repository. Potential limitations include archived third-party data provenance, daily sampling, variance forecast error, sample dependence, overlapping windows, and omitted risk-free rate and dividends. The in-sample relationship may be dominated by stress observations. A modern-period replication and genuine point-in-time option panels are natural next steps.
+A major limitation is the historical sample. The data end in 2018 and do not include the subsequent pandemic or interest-rate cycle. The price series is obtained from a third-party archive, rather than a direct institutional data feed. Using daily observations also limits the accuracy of the realized variance estimate. The stronger relationship in the early years may be influenced by market stress, which warrants further investigation.
+
+The forecast uses a historical split, not a prospectively collected test period. It does not include transaction costs, dividends or financing costs, and there is no trading strategy backtest. These omissions matter if the goal is to translate a forecasting result into actual investment performance.
+
+The reference results were calculated separately from the pinned CSV files. The companion Python pipeline and synthetic unit tests are provided in the repository, but full end-to-end execution of that pipeline has not yet been verified. The README gives the commands for reproducing the analysis and comparing the output with the reference values.
 
 ## 7. Conclusion
 
-The ex-post implied-minus-realized variance gap was positive in most sampled months, but its estimated mean is imprecise. A simple trailing-variance proxy has a positive in-sample relationship with future index returns, yet generalizes only weakly to the later expanding-window evaluation. The appropriate conclusion is that implied variance is a useful research variable worth further validation, not established evidence of trading alpha.
+The results are mixed. Implied variance exceeded subsequent realized variance in most observations, but the mean gap is estimated with considerable uncertainty. The trailing-variance signal has a positive association with future returns over the full sample. Its performance in the later forecast period, however, is only slightly better than a historical average.
+
+Further work could use a GARCH or HAR-RV model to estimate expected physical variance instead of relying on a trailing window. Extending the sample and testing whether the forecasting improvement is statistically significant would also help determine how useful the signal is.
 
 ## References and data
 
@@ -83,4 +139,4 @@ The ex-post implied-minus-realized variance gap was positive in most sampled mon
 - SPX price archive: https://github.com/vijinho/sp500/tree/5cba04e51bf6657440cdcd8c9a841fdcf4c21da9
 - VIX data mirror: https://github.com/datasets/finance-vix/tree/bf4b77702f5981bc2896df8153de4a650a779db1
 
-**Transparency:** The original project disclosed AI assistance in debugging and writing. This December 2026 revision was also developed with substantial AI assistance, including research design, code, calculations, and drafting. The author should review and independently reproduce the results before presenting the revision as personal research. This is a working paper, not peer-reviewed research.
+*Author note: This working paper has not been peer reviewed. The December 2026 revision used AI assistance for research design, programming, calculations and drafting.*
