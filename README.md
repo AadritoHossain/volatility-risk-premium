@@ -1,140 +1,55 @@
-# Volatility Risk Premium and Market Regime Analysis
+# Implied and Realized Variance | SPX & SPY
 
-This repository contains an independent quantitative finance research project
-that implements the Black–Scholes option pricing framework to extract
-implied volatility from SPY options and analyze the relationship between
-implied volatility, realized volatility, and market performance.
+Independent quantitative finance research by Aadrito Hossain, MSE Financial Mathematics student at Johns Hopkins University. December 2026 research revision.
 
-The project integrates option pricing theory, numerical methods,
-and empirical analysis to study volatility risk premia
-and volatility-driven market regimes.
+[Research paper](report/research_paper.md) · [Website](https://aadritohossain.com) · [Reference results](results/reference_summary.json)
 
----
+## Research questions
 
-## Project Motivation
+1. Does VIX-implied annualized variance exceed the next 21 trading sessions' realized variance?
+2. Does a point-in-time signal (implied variance minus trailing realized variance) predict subsequent index returns beyond a historical mean?
 
-Volatility is a central source of risk in financial markets.
-Option-implied volatility reflects forward-looking market expectations,
-while realized volatility captures ex-post risk.
-Understanding the relationship between these measures is essential
-for risk management and portfolio allocation.
+A separate SPY option-pricing case study reproduces the original 11.09% ATM implied volatility; the historical study uses SPX price-index returns and VIX, not a fabricated historical SPY option chain.
 
-This independent research project complements my current MSE studies
-in Financial Mathematics at Johns Hopkins University.
+## Historical findings (fixed archive, 2004–2018)
 
----
+| Metric | Result |
+|---|---:|
+| Month-ends | 178 |
+| Positive ex-post variance gaps | 81.46% |
+| Mean variance gap | 0.006305 (95% HAC CI includes zero) |
+| In-sample R² | 16.73% |
+| Expanding-window out-of-sample R² | 0.91% |
 
-## Methodology Overview
+The in-sample relationship is much stronger than the out-of-sample evidence. This is an exploratory working paper, not a validated trading strategy or peer-reviewed publication.
 
-The analysis consists of the following components:
+## Reproduce
 
-- Implementation of Black–Scholes pricing for European call options
-- Numerical inversion of option prices using Brent’s method
-- Construction and analysis of volatility smiles
-- Estimation of realized volatility from historical SPY returns
-- Computation of the volatility risk premium (IV − RV)
-- Classification of volatility regimes and evaluation of performance
-
-All core pricing and calibration routines are implemented from scratch in Python.
-
----
-
-## Repository Structure
-
-| Path | Contents |
-| --- | --- |
-| `src/` | Core pricing and calibration modules |
-| `notebooks/` | Research notebook with full analysis |
-| `report/` | Technical report (PDF + Markdown) |
-| `requirements.txt` | Python dependencies |
-| `README.md` | Project overview and setup instructions |
-
----
-
-## Key Empirical Findings
-
-- Implied volatility exhibits significant skew and curvature,
-  indicating systematic deviations from the constant-volatility assumption.
-- High-volatility regimes are associated with negative average returns
-  and poor risk-adjusted performance.
-- Normal volatility regimes exhibit strong and stable returns.
-- The volatility risk premium is predominantly positive,
-  reflecting compensation for bearing volatility risk.
-
----
-
-## Technical Report
-
-A detailed description of the methodology, results, and interpretation
-is available in the technical report:
-
-**[Download Technical Report (PDF)](report/final_report.pdf)**
-
----
-
-## Installation and Setup
-
-The commands below use a macOS/Linux shell and require Git and Python with
-`venv` and `pip` available. The committed notebook records Python 3.14.3.
-The dependency file includes platform-specific packages, so it may need
-adjustments outside macOS.
-
-Clone the repository:
+Use Python 3.11–3.13 in a fresh virtual environment. From the repository root:
 
 ```bash
-git clone https://github.com/AadritoHossain/volatility-risk-premium.git
-cd volatility-risk-premium
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-research.txt
+python -m unittest discover -s tests -v
+python -m src.historical_study
 ```
 
-Create and activate a virtual environment:
+The command downloads two **commit-pinned** source CSVs (internet required), validates inputs and writes the derived panel, forecasts, summary and figure to results/reproduction/. If downloads are unavailable, save the pinned source files locally and pass --spx path/to/sp500.csv --vix path/to/vix-daily.csv. See [source and methods](report/research_paper.md). Compare with results/reference_summary.json; the reference calculation was performed separately on the source data, not by executing the full Python pipeline in this environment. The fixed end date is December 21, 2018; no current results are asserted.
 
-```bash
-python3 -m venv venv
-source venv/bin/activate
-```
+## Files
 
-Install dependencies from the repository root. JupyterLab is included in
-`requirements.txt`:
+| Path | Purpose |
+|---|---|
+| src/historical_study.py | Historical data, HAC regression, expanding forecasts |
+| src/research_options.py | Dividend-aware European pricing and IV inversion with quote diagnostics |
+| tests/test_research.py | Numerical and time-alignment tests |
+| notebooks/research.ipynb | Clean research walkthrough |
+| report/research_paper.md | Revised working paper, hypotheses, results, references |
+| results/reference_summary.json | Independently calculated archival-data benchmark |
+| notebooks/exploration.ipynb | Original exploratory notebook (archive; not Run All) |
+| report/final_report.pdf | Original report, retained for provenance; superseded by working paper |
 
-```bash
-python -m pip install -r requirements.txt
-```
+## Research integrity
 
-## Usage
-
-With the virtual environment active, launch JupyterLab from the notebook
-directory so the notebook's relative imports resolve correctly:
-
-```bash
-cd notebooks
-python -m jupyterlab exploration.ipynb
-```
-
-Select the Python kernel associated with the virtual environment and work
-through `exploration.ipynb` interactively, in order.
-
-The committed notebook includes exploratory scratch cells, including incomplete
-`New T =`, `New K =`, and `New Market Price =` assignments and a prose-only
-code cell. Skip these cells or convert them to Markdown before execution;
-the notebook is not currently a clean, end-to-end "Run All" workflow.
-It also uses live Yahoo Finance data and positional option-expiry selections,
-which may need adjustment to the available expirations. An internet connection
-is required, and fresh results may differ from the saved outputs.
-
-See the technical report for the full methodology and empirical findings.
-
-## Data Limitations
-
-Yahoo Finance does not provide historical option chains.
-As a result, implied volatility time series are constructed
-using contemporaneous option data,
-while realized volatility is computed from historical returns.
-
-This limitation is discussed in detail in the technical report.
-
-## Author
-
-Aadrito Hossain
-
-MSE student in Financial Mathematics at Johns Hopkins University.
-This project is part of my independent quantitative finance research.
+No historical option chains are fabricated from live Yahoo Finance calls. The ex-post gap is distinct from a signal known at forecast time, and the historical sample does not establish causal effects or profitable trading. The original report and notebook are retained for transparency, including original limitations and scratch cells. AI assistance was used for the original project and substantially for this revision (design, code, calculations and writing). Review and reproduce before claiming independent authorship of the new results.
