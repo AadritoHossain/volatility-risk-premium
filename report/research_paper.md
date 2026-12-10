@@ -139,4 +139,4 @@ Further work could use a GARCH or HAR-RV model to estimate expected physical var
 - SPX price archive: https://github.com/vijinho/sp500/tree/5cba04e51bf6657440cdcd8c9a841fdcf4c21da9
 - VIX data mirror: https://github.com/datasets/finance-vix/tree/bf4b77702f5981bc2896df8153de4a650a779db1
 
-*Author note: This working paper has not been peer reviewed. The December 2026 revision used AI assistance for research design, programming, calculations and drafting.*
+*Author note: This working paper has not been peer reviewed.*
